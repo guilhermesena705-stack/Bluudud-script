@@ -1,0 +1,188 @@
+--==[ BLUUDCLAN BLUUGUI v1 — FINAL CORRIGIDO ]==--
+
+local player = game.Players.LocalPlayer
+local mouse = player:GetMouse()
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
+-- GUI
+local ScreenGui = Instance.new("ScreenGui", player.PlayerGui)
+ScreenGui.Name = "BluudClanGUI"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+-- Borda externa (azul ciano)
+local outerFrame = Instance.new("Frame", ScreenGui)
+outerFrame.BackgroundColor3 = Color3.fromRGB(0, 255, 255)
+outerFrame.Size = UDim2.new(0, 540, 0, 340)
+outerFrame.Position = UDim2.new(0.25, 0, 0.25, 0)
+outerFrame.Active = true
+outerFrame.Draggable = true
+
+-- Frame interno (preto)
+local mainFrame = Instance.new("Frame", outerFrame)
+mainFrame.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+mainFrame.Size = UDim2.new(1, -8, 1, -8)
+mainFrame.Position = UDim2.new(0, 4, 0, 4)
+
+-- Topo (barra azul)
+local topBar = Instance.new("Frame", mainFrame)
+topBar.Size = UDim2.new(1, 0, 0, 40)
+topBar.BackgroundColor3 = Color3.fromRGB(0, 170, 255)
+
+-- Título
+local title = Instance.new("TextLabel", topBar)
+title.Text = "BLUUDCLAN BLUUGUI v1"
+title.Size = UDim2.new(1, 0, 1, 0)
+title.BackgroundTransparency = 1
+title.TextColor3 = Color3.fromRGB(0, 0, 0)
+title.Font = Enum.Font.SourceSansBold
+title.TextScaled = true
+
+-- Botão de minimizar
+local minimize = Instance.new("TextButton", topBar)
+minimize.Text = "-"
+minimize.Size = UDim2.new(0, 40, 1, 0)
+minimize.Position = UDim2.new(1, -40, 0, 0)
+minimize.BackgroundColor3 = Color3.fromRGB(0, 140, 200)
+minimize.TextColor3 = Color3.new(1,1,1)
+minimize.Font = Enum.Font.SourceSansBold
+minimize.TextScaled = true
+
+-- Botões
+local buttonNames = {"Voar", "Skybox", "ESP", "Teleporte"}
+local functions = {}
+local buttons = {}
+
+for i, name in ipairs(buttonNames) do
+	local button = Instance.new("TextButton", mainFrame)
+	button.Text = name
+	button.Size = UDim2.new(0, 180, 0, 90)
+
+	local col = (i - 1) % 2
+	local row = math.floor((i - 1) / 2)
+	button.Position = UDim2.new(0, 50 + col * 220, 0, 60 + row * 110)
+
+	button.BackgroundColor3 = Color3.fromRGB(135, 206, 250)
+	button.Font = Enum.Font.SourceSansBold
+	button.TextScaled = true
+	button.TextColor3 = Color3.new(0, 0, 0)
+
+	button.MouseButton1Click:Connect(function()
+		if functions[name] then
+			functions[name]()
+		end
+	end)
+
+	table.insert(buttons, button)
+end
+
+-- Minimizar funcional
+local minimized = false
+minimize.MouseButton1Click:Connect(function()
+	minimized = not minimized
+	for _, child in pairs(mainFrame:GetChildren()) do
+		if (child:IsA("TextButton") or child:IsA("TextLabel")) and child ~= minimize and child ~= title then
+			child.Visible = not minimized
+		end
+	end
+end)
+
+--==[ FUNÇÕES ]==--
+
+-- Voar com tecla F
+functions["Voar"] = function()
+	local flying = false
+	local speed = 50
+	local bodyGyro, bodyVelocity
+
+	local function startFlying()
+		local char = player.Character
+		if not char or not char:FindFirstChild("HumanoidRootPart") then return end
+
+		flying = true
+
+		bodyGyro = Instance.new("BodyGyro")
+		bodyGyro.P = 9e4
+		bodyGyro.MaxTorque = Vector3.new(9e9, 9e9, 9e9)
+		bodyGyro.CFrame = workspace.CurrentCamera.CFrame
+		bodyGyro.Parent = char.HumanoidRootPart
+
+		bodyVelocity = Instance.new("BodyVelocity")
+		bodyVelocity.Velocity = Vector3.new(0, 0, 0)
+		bodyVelocity.MaxForce = Vector3.new(9e9, 9e9, 9e9)
+		bodyVelocity.Parent = char.HumanoidRootPart
+
+		RunService:BindToRenderStep("Flying", Enum.RenderPriority.Input.Value, function()
+			if flying and workspace.CurrentCamera then
+				bodyGyro.CFrame = workspace.CurrentCamera.CFrame
+				bodyVelocity.Velocity = workspace.CurrentCamera.CFrame.LookVector * speed
+			end
+		end)
+	end
+
+	local function stopFlying()
+		flying = false
+		if bodyGyro then bodyGyro:Destroy() end
+		if bodyVelocity then bodyVelocity:Destroy() end
+		RunService:UnbindFromRenderStep("Flying")
+	end
+
+	UIS.InputBegan:Connect(function(input, gameProcessed)
+		if gameProcessed then return end
+		if input.KeyCode == Enum.KeyCode.F then
+			if flying then
+				stopFlying()
+			else
+				startFlying()
+			end
+		end
+	end)
+end
+
+-- Skybox
+functions["Skybox"] = function()
+	local lighting = game.Lighting
+	local sky = Instance.new("Sky", lighting)
+	sky.SkyboxBk = "http://www.roblox.com/asset/?id=159454299"
+	sky.SkyboxDn = "http://www.roblox.com/asset/?id=159454296"
+	sky.SkyboxFt = "http://www.roblox.com/asset/?id=159454293"
+	sky.SkyboxLf = "http://www.roblox.com/asset/?id=159454286"
+	sky.SkyboxRt = "http://www.roblox.com/asset/?id=159454300"
+	sky.SkyboxUp = "http://www.roblox.com/asset/?id=159454288"
+end
+
+-- ESP
+functions["ESP"] = function()
+	for _, p in pairs(game.Players:GetPlayers()) do
+		if p ~= player and p.Character and p.Character:FindFirstChild("Head") then
+			if not p.Character.Head:FindFirstChild("ESP") then
+				local billboard = Instance.new("BillboardGui", p.Character.Head)
+				billboard.Name = "ESP"
+				billboard.Size = UDim2.new(0,100,0,30)
+				billboard.AlwaysOnTop = true
+				local label = Instance.new("TextLabel", billboard)
+				label.Size = UDim2.new(1,0,1,0)
+				label.Text = p.Name
+				label.BackgroundTransparency = 1
+				label.TextColor3 = Color3.new(1,0,0)
+				label.TextScaled = true
+			end
+		end
+	end
+end
+
+-- Teleporte
+functions["Teleporte"] = function()
+	local positions = {
+		Vector3.new(0, 300, 0),
+		Vector3.new(100, 300, 100),
+		Vector3.new(-100, 300, -100)
+	}
+	local index = 1
+	local char = player.Character
+	if char and char:FindFirstChild("HumanoidRootPart") then
+		char.HumanoidRootPart.CFrame = CFrame.new(positions[index])
+		index = index % #positions + 1
+	end
+end
